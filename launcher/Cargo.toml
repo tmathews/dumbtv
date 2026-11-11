@@ -1,0 +1,20 @@
+[package]
+name = "oldtv-launcher"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "launcher"
+crate-type = ["cdylib"]
+
+[dependencies]
+ndk-sys = "0.6"
+jni-sys = "0.3"
+fontdue = "0.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

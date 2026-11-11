@@ -1,0 +1,10 @@
+# Toolchain from setup.sh
+/sdk/
+
+# Build output
+/build/
+/launcher/target/
+
+# Signing key for the APK. Back it up: the TV only accepts updates signed
+# with the key that installed the app.
+/launcher.keystore
