@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds build/oldtv-launcher.apk. `./build.sh install` also installs it on the TV.
+# Builds build/dumbtv-launcher.apk. `./build.sh install` also installs it on the TV.
 #
 # No Gradle: cargo builds liblauncher.so, aapt2 turns the manifest into an
 # APK, the .so is zipped in under lib/, then zipalign and apksigner. The APK
@@ -31,14 +31,14 @@ cp "$ROOT/launcher/target/$TARGET/release/liblauncher.so" "$OUT/apk/lib/armeabi-
 # Keep this file: the TV refuses updates signed with a different key.
 if [[ ! -f $KEYSTORE ]]; then
     keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
-        -alias launcher -keyalg RSA -keysize 2048 -validity 36500 -dname CN=oldtv
+        -alias launcher -keyalg RSA -keysize 2048 -validity 36500 -dname CN=dumbtv
 fi
 "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:android \
-    --out "$OUT/oldtv-launcher.apk" "$OUT/aligned.apk"
+    --out "$OUT/dumbtv-launcher.apk" "$OUT/aligned.apk"
 rm -rf "$OUT/apk" "$OUT/unaligned.apk" "$OUT/aligned.apk" "$OUT"/*.idsig
-ls -l "$OUT/oldtv-launcher.apk"
+ls -l "$OUT/dumbtv-launcher.apk"
 
 if [[ ${1:-} == install ]]; then
-    adb install -r "$OUT/oldtv-launcher.apk"
-    adb shell cmd package set-home-activity dev.oldtv.launcher/android.app.NativeActivity
+    adb install -r "$OUT/dumbtv-launcher.apk"
+    adb shell cmd package set-home-activity dev.dumbtv.launcher/android.app.NativeActivity
 fi

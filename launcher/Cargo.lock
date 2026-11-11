@@ -18,6 +18,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dumbtv-launcher"
+version = "0.1.0"
+dependencies = [
+ "fontdue",
+ "jni-sys 0.3.1",
+ "ndk-sys",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -91,15 +100,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873"
 dependencies = [
  "jni-sys 0.3.1",
-]
-
-[[package]]
-name = "oldtv-launcher"
-version = "0.1.0"
-dependencies = [
- "fontdue",
- "jni-sys 0.3.1",
- "ndk-sys",
 ]
 
 [[package]]

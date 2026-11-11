@@ -580,5 +580,5 @@ fn log(message: &str) {
         fn __android_log_write(prio: c_int, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> c_int;
     }
     let text = std::ffi::CString::new(message).unwrap_or_default();
-    unsafe { __android_log_write(6, c"oldtv".as_ptr(), text.as_ptr()) };
+    unsafe { __android_log_write(6, c"dumbtv".as_ptr(), text.as_ptr()) };
 }

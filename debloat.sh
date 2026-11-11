@@ -119,6 +119,7 @@ if [[ ${1:-} == restore ]]; then
         for key in screensaver_enabled screensaver_activate_on_sleep screensaver_activate_on_dock; do
             adb shell settings put secure $key 1
         done
+        adb shell settings put global wifi_wakeup_enabled 1
     fi
     exit
 fi
@@ -132,6 +133,8 @@ done
 adb shell settings put secure screensaver_enabled 0
 adb shell settings put secure screensaver_activate_on_sleep 0
 adb shell settings put secure screensaver_activate_on_dock 0
+# Don't let Android switch Wi-Fi back on by itself near a saved network.
+adb shell settings put global wifi_wakeup_enabled 0
 
 echo
 echo "MemAvailable before: ${before} MB. Reboot (adb reboot) for the full effect."

@@ -1,4 +1,4 @@
-# oldtv
+# dumbtv
 
 A home screen for a 2016 Sony Bravia (Android TV 9) with nothing in it: the
 TV's inputs, then Settings. White text on black; the selected row is white and
@@ -19,6 +19,7 @@ in. Plus a script that strips the TV down to what a dumb TV needs.
 ./setup.sh            # Android SDK pieces into sdk/, Android target into rustup
 ./build.sh install    # build, install on the TV, make it the home screen
 ./debloat.sh          # remove the bloat (see below)
+./privacy-check.sh    # what the TV says it is doing
 ```
 
 Needs `rustup`, `curl`, `unzip` and `zip`. Everything Android (adb, NDK,
@@ -85,6 +86,29 @@ and may still show up in Settings' app list.
 
 A factory reset also puts everything back (and the stock launcher with it).
 
+## Privacy
+
+`./privacy-check.sh` asks the TV what it's doing and warns about anything
+off: Wi-Fi on, scanning or with saved networks; Bluetooth ever enabled;
+debloated packages back; ordinary apps able to capture the screen or audio;
+and open connections to the internet. It also lists traffic per app since
+boot.
+
+That's the TV's own account, read without root. Sony's and MediaTek's system
+services and the firmware could do anything and hide it from adb, so the
+check that counts is outside the TV:
+
+- **Block its internet at the router**, by MAC address, IPv4 and IPv6 (it
+  gets public IPv6 addresses, so blocking 192.168.1.240 isn't enough). The
+  LAN still works, so adb and everything here keep working. Nothing used
+  here needs the internet; the clock can come from the broadcast.
+- **Watch the router's logs** (or a Pi-hole) for what it still tries to
+  reach.
+- **Forget saved Wi-Fi networks**, so a Wi-Fi radio switched on behind your
+  back has nothing to join. Android 9 only lets root remove them from the
+  command line; in Settings a network can only be forgotten while it's in
+  range (Network & Internet → the network → Forget network).
+
 ## Power
 
 With no screensaver, idling 60 minutes on the launcher or in Settings puts
@@ -95,10 +119,10 @@ the TV to sleep. While watching an input, Sony's Settings → Power options
 
 - **Rebuilds won't install** ("signatures do not match"): `launcher.keystore`
   signs the APK and isn't in git. If it's lost, `adb uninstall
-  dev.oldtv.launcher` and install again.
+  dev.dumbtv.launcher` and install again.
 - **No home screen**: `adb shell cmd package set-home-activity
   com.android.tv.settings/com.sony.dtv.settings.MainSettings` makes Sony
   Settings the home screen, or `./debloat.sh restore
   com.google.android.leanbacklauncher` brings the stock one back.
-- **Logs**: `adb logcat -s oldtv` for the launcher's own messages; JNI
+- **Logs**: `adb logcat -s dumbtv` for the launcher's own messages; JNI
   exceptions show up as ordinary `System.err` stack traces.
