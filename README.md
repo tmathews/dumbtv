@@ -1,15 +1,21 @@
 # dumbtv
 
 A home screen for a 2016 Sony Bravia (Android TV 9) with nothing in it: the
-TV's inputs, then Settings. White text on black; the selected row is white and
-centered, the rest dimmed. A dot marks inputs with a powered device plugged
-in. Plus a script that strips the TV down to what a dumb TV needs.
+TV's inputs, then the Sleep Timer and Settings. White text on black; the selected row is white and
+centered, the rest dimmed. Each input shows its port name, with the label you
+gave it in Settings small underneath, and a circle that's filled while a
+powered device is plugged in. Plus a script that strips the TV down to what a
+dumb TV needs.
 
 ```
-   • HDMI 2
-   • HDMI 3/ARC
-     HDMI 4          ← selected, white
-     Video 1
+     Cable/Antenna
+   ○ HDMI 2
+     NSW2
+   ● HDMI 3/ARC
+     PC
+   ○ HDMI 4          ← selected, white
+   ○ Video 1
+     Sleep Timer
      Settings
 ```
 
@@ -45,16 +51,31 @@ zip, zipalign and apksigner. What it takes to be a TV launcher:
   other launchers).
 - **List the inputs**: `TvInputManager.getTvInputList()` over JNI, keeping
   hardware inputs (ids ending in `/HW<n>`, which is also port order) that
-  aren't hidden, with the labels you set in Settings.
+  aren't hidden. `loadLabel()` is the port's name, `loadCustomLabel()` the
+  label you set in Settings.
 - **Switch input**: start a `VIEW` intent on
   `TvContract.buildChannelUriForPassthroughInput(id)` (HDMI, composite,
   component) or `buildChannelsUriForInput(id)` (the tuner). Sony's TV app,
   `com.sony.dtv.tvx`, does the switching; a regular app can't.
 - **Settings**: a `android.settings.SETTINGS` intent.
+- **Sleep timer**: a broadcast to Sony's timers app, the same thing the
+  remote's Sleep button sends: a toast with the timer, and each press while
+  it's up moves to the next time. The timer lives in the timers app's own
+  preferences, so the launcher can't show or set it directly.
+- **Per-input settings**: Right on an input opens a submenu of Sony's own
+  panels (`com.sony.dtv.base.picturesettings`, `.soundsettings`,
+  `.screensettings`). Picture, sound and screen settings are kept per input and apply to whatever is
+  showing, so the launcher switches to the input first and opens the panel a
+  second later, once the TV app has switched. Starting both together doesn't
+  work: the panel opens on the old input and the TV app only switches when
+  it closes. The panel is started from the application context, not the
+  activity, so it opens over the TV app and Back returns there; Android
+  sends whatever the home activity starts back to the home screen.
+  Left or Back closes the submenu.
 - **Draw**: lock the window's buffer, fill it black, draw the labels with
   [fontdue](https://crates.io/crates/fontdue) and the TV's own
   `/system/fonts/Roboto-Regular.ttf`. No GL.
-- **Remote**: up/down/select from the input queue. Back is swallowed;
+- **Remote**: up/down/left/right/select from the input queue. Back is swallowed;
   everything else (volume, Input, Home…) goes to the system.
 
 While it's on screen it re-reads the inputs once a second and redraws only on
@@ -63,7 +84,8 @@ cables being plugged in. Android's `getInputState()` claims every HDMI port is
 connected on this TV, so connection comes from Sony's own table instead,
 `content://com.sony.dtv.tvinput.external.provider/sony_external_input`
 (`connect_state` is 1 while a powered device is attached). A device that's
-off shows no dot even with its cable in; that's HDMI, not the launcher.
+off shows an empty circle even with its cable in; that's HDMI, not the
+launcher. The tuner has no state, so no circle.
 
 To tweak the look, see the constants at the top of `lib.rs`.
 
