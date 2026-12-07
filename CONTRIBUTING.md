@@ -79,7 +79,3 @@ same hardware.
 
 Short, plain sentences. Commands before their explanation. Limits stated
 flatly ("X isn't supported"). No em dashes.
-
-## License
-
-Contributions are released under the [MIT License](LICENSE).

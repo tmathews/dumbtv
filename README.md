@@ -96,7 +96,3 @@ firmware can hide activity from it, so also:
 - **Empty circle with a cable plugged in**: the device is powered off.
 - **Logs**: `adb logcat -s dumbtv`.
 - **No home screen**: see the TV's page in [docs/tvs](docs/tvs).
-
-## License
-
-[MIT](LICENSE).
