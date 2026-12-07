@@ -1,7 +1,7 @@
 # Source this to use the project's Android toolchain (see setup.sh):
-# `source env.sh`, then `adb shell ...` talks to the TV. Rust is the system
+# `source scripts/env.sh`, then `adb shell ...` talks to the TV. Rust is the system
 # one; everything Android lives under sdk/.
-DUMBTV=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DUMBTV=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 TV=${TV:-192.168.1.240:5555}
 
 export JAVA_HOME=$DUMBTV/sdk/jre

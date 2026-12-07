@@ -3,7 +3,7 @@
 # your rustup. Safe to re-run: anything already there is skipped, so delete a
 # directory under sdk/ to fetch it again.
 #
-#   sdk/android/platform-tools   adb
+#   sdk/android/platform-tools   adb, through scripts/adb.py
 #   sdk/android/ndk              clang + sysroot for linking liblauncher.so
 #   sdk/android/build-tools      aapt2, zipalign, apksigner
 #   sdk/android/platform         android.jar, for aapt2 to link the manifest
@@ -13,7 +13,7 @@
 # (dl.google.com/android/repository/repository2-3.xml) and Adoptium.
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SDK=$ROOT/sdk
 GOOGLE=https://dl.google.com/android/repository
 
@@ -44,15 +44,12 @@ fetch() {
 
 need() { command -v "$1" >/dev/null || { echo "missing: $1 ($2)" >&2; exit 1; }; }
 need curl "to download"
+need python3 "for adb and the scripts that talk to the TV"
 need unzip "to unpack the SDK"
 need zip "build.sh packs the APK with it"
 need rustup "the system Rust, via rustup"
 
 mkdir -p "$SDK"
-fetch platform-tools \
-    $GOOGLE/platform-tools_r37.0.3-linux.zip \
-    e1579b288a7ae4e9bc28dedec6a154d78b3c04ed \
-    "$SDK/android/platform-tools"
 fetch ndk-r29 \
     $GOOGLE/android-ndk-r29-linux.zip \
     87e2bb7e9be5d6a1c6cdf5ec40dd4e0c6d07c30b \
@@ -73,5 +70,8 @@ fetch jre-21 \
 # The TV is 32-bit ARM. This is the one thing installed outside the project.
 rustup target add armv7-linux-androideabi
 
+# adb.py pins platform-tools for every OS, so it fetches them for all scripts.
+python3 "$ROOT/scripts/adb.py" version >/dev/null && echo "ok      platform-tools"
+
 echo
-echo "Done. ./build.sh install builds and installs the launcher on the TV."
+echo "Done. scripts/build.sh install builds and installs the launcher on the TV."

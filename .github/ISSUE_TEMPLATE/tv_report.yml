@@ -9,10 +9,9 @@ body:
         TV's details with:
 
         ```sh
-        source env.sh
-        adb shell getprop ro.product.model
-        adb shell getprop ro.build.fingerprint
-        adb shell getprop ro.boot.hardware
+        python3 scripts/adb.py shell getprop ro.product.model
+        python3 scripts/adb.py shell getprop ro.build.fingerprint
+        python3 scripts/adb.py shell getprop ro.boot.hardware
         ```
   - type: input
     id: brand
@@ -54,11 +53,11 @@ body:
         - label: The Sleep Timer row shows the sleep timer
         - label: Right on an input opens the Picture, Sound and Screen panels
         - label: The Settings row opens Settings
-        - label: debloat.sh runs and the TV still boots and switches inputs
-        - label: privacy-check.sh runs
+        - label: debloat.py runs and the TV still boots and switches inputs
+        - label: privacy-check.py runs
   - type: textarea
     id: notes
     attributes:
       label: What didn't work
-      description: Anything unticked above, plus errors, logs (`adb logcat -s dumbtv`) or packages `debloat.sh` should add or keep.
+      description: Anything unticked above, plus errors, logs (`python3 scripts/adb.py logcat -s dumbtv`) or packages `debloat.py` should add or keep.
       render: text

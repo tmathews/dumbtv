@@ -17,9 +17,8 @@ and changes from other hardware are the most useful contributions.
 Every report needs the TV's details:
 
 ```sh
-source env.sh
-adb shell getprop ro.product.model
-adb shell getprop ro.build.fingerprint
+python3 scripts/adb.py shell getprop ro.product.model
+python3 scripts/adb.py shell getprop ro.build.fingerprint
 ```
 
 ## Scope
@@ -48,7 +47,7 @@ When in doubt, open an issue before writing code.
 - Brand or model specifics are detected at run time, with a fallback to
   standard Android. The connection state already falls back to
   `getInputState()` without Sony's provider.
-- Packages specific to a model go in the `debloat.sh` list under a comment
+- Packages specific to a model go in the `scripts/debloat.py` list under a comment
   naming the model. Other TVs print "not installed" for them and move on.
 - Each tested TV gets a page in `docs/tvs`, named `<brand>-<model>.md`. Use
   [sony-bravia-4k-gb.md](docs/tvs/sony-bravia-4k-gb.md) as the template.
@@ -57,11 +56,11 @@ When in doubt, open an issue before writing code.
 
 1. One change per pull request.
 2. Tested on a real TV, with its model and firmware in the description.
-3. Launcher changes: `./build.sh install`, then every entry and the
+3. Launcher changes: `scripts/build.sh install`, then every entry and the
    per-input menu checked with the remote.
-4. `debloat.sh` changes: `./debloat.sh restore` also checked, and the TV
+4. `debloat.py` changes: `python3 scripts/debloat.py restore` also checked, and the TV
    still boots and switches inputs.
-5. `./privacy-check.sh` shows no new warnings, or they're explained.
+5. `python3 scripts/privacy-check.py` shows no new warnings, or they're explained.
 6. README and `docs/tvs` updated when behaviour or setup changes.
 
 Each pull request is tested on the maintainer's Bravia before merging.
@@ -71,8 +70,9 @@ same hardware.
 ## Code style
 
 - Rust: `cargo fmt` in `launcher/`.
-- Shell: bash, starting with `set -euo pipefail` (`-uo` when a failed command
-  shouldn't stop the script, as in `debloat.sh`).
+- Python: standard library only, Python 3.8 or later. Scripts that talk to
+  the TV run on Linux, macOS and Windows.
+- Shell (Linux build only): bash, starting with `set -euo pipefail`.
 - Comments explain why, not what.
 
 ## Writing style

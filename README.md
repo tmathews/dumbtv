@@ -28,8 +28,8 @@ welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Setup
 
-Requirements: Linux, `rustup`, `curl`, `unzip`, `zip`, and the TV on the same
-network.
+Requirements: Python 3.8 or later (Linux, macOS or Windows), and the TV on
+the same network.
 
 Enable network debugging on the TV: Settings, Device Preferences, About,
 select Build seven times, then turn on USB and network debugging in Developer
@@ -38,19 +38,35 @@ options. The TV asks to approve the first connection.
 The default TV address is `192.168.1.240:5555`. Override with:
 
 ```sh
-export TV=192.168.1.50:5555
+export TV=192.168.1.50:5555       # Linux, macOS
+$env:TV = "192.168.1.50:5555"     # Windows PowerShell
 ```
 
-Install with:
+Download `dumbtv-launcher.apk` from [Releases](../../releases), then install
+with:
 
 ```sh
-./setup.sh            # download the Android toolchain into sdk/
-./build.sh install    # build and install the launcher as the home screen
-./debloat.sh          # remove bloat
-./privacy-check.sh    # report what the TV is doing
+python3 scripts/install.py dumbtv-launcher.apk   # install the launcher as the home screen
+python3 scripts/debloat.py                        # remove bloat
+python3 scripts/privacy-check.py                  # report what the TV is doing
 ```
 
-`source env.sh` puts `adb` on your PATH, pointed at the TV.
+On Windows, use `python` instead of `python3`. The first run downloads adb
+into `sdk/`.
+
+`python3 scripts/adb.py <command>` runs adb on the TV.
+
+## Building
+
+Building is Linux only. Requirements: `rustup`, `curl`, `unzip`, `zip` and
+Python 3.
+
+```sh
+scripts/setup.sh            # download the Android toolchain into sdk/
+scripts/build.sh install    # build and install the launcher
+```
+
+`source scripts/env.sh` puts `adb` on your PATH, pointed at the TV.
 
 ## Controls
 
@@ -66,21 +82,21 @@ Other buttons (volume, Input, Home, Sleep) behave as normal.
 ## Debloat
 
 Packages are removed for the TV's user only (`pm uninstall --user 0`), so
-nothing is deleted from storage. The top of `debloat.sh` lists what's kept on
-purpose.
+nothing is deleted from storage. The top of `scripts/debloat.py` lists what's
+kept on purpose.
 
 Undo with:
 
 ```sh
-./debloat.sh restore             # restore everything
-./debloat.sh restore <package>   # restore one package
+python3 scripts/debloat.py restore             # restore everything
+python3 scripts/debloat.py restore <package>   # restore one package
 ```
 
 A factory reset also restores everything.
 
 ## Privacy
 
-`privacy-check.sh` reports what the TV says about itself, without root. The
+`scripts/privacy-check.py` reports what the TV says about itself, without root. The
 firmware can hide activity from it, so also:
 
 - Block the TV's internet at the router, by MAC address, for IPv4 and IPv6.
@@ -90,9 +106,12 @@ firmware can hide activity from it, so also:
 
 ## Troubleshooting
 
-- **"Signatures do not match" on reinstall**: updates must be signed by
-  `launcher.keystore`, which isn't in git. Back it up. When lost, run
-  `adb uninstall dev.dumbtv.launcher` and install again.
+- **"Signatures do not match" on reinstall**: updates must be signed with
+  the same key as the installed launcher. Releases and your own builds use
+  different keys. Run `python3 scripts/adb.py uninstall dev.dumbtv.launcher`
+  and install again.
+- **Own builds**: signed with `launcher.keystore`, which isn't in git. Back
+  it up.
 - **Empty circle with a cable plugged in**: the device is powered off.
-- **Logs**: `adb logcat -s dumbtv`.
+- **Logs**: `python3 scripts/adb.py logcat -s dumbtv`.
 - **No home screen**: see the TV's page in [docs/tvs](docs/tvs).

@@ -34,7 +34,7 @@ These rely on Sony's system apps and won't work on other brands as is.
 
 ## Debloat
 
-`debloat.sh` targets this TV's package list. Kept on purpose: the TV app and
+`scripts/debloat.py` targets this TV's package list. Kept on purpose: the TV app and
 input services, HDMI-CEC (Bravia Sync), remote and IR services, the keyboard,
 WebView, tuner timers, the service menu, quick setup, and all MediaTek
 packages.
@@ -57,8 +57,8 @@ options (idle TV standby, no-signal power off) apply instead.
 When no home screen is set, either command restores one:
 
 ```sh
-adb shell cmd package set-home-activity com.android.tv.settings/com.sony.dtv.settings.MainSettings
-./debloat.sh restore com.google.android.leanbacklauncher
+python3 scripts/adb.py shell cmd package set-home-activity com.android.tv.settings/com.sony.dtv.settings.MainSettings
+python3 scripts/debloat.py restore com.google.android.leanbacklauncher
 ```
 
 The first makes Sony Settings the home screen, the second brings back the

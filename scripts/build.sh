@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds build/dumbtv-launcher.apk. `./build.sh install` also installs it on the TV.
+# Builds build/dumbtv-launcher.apk. `scripts/build.sh install` also installs it on the TV.
 #
 # No Gradle: cargo builds liblauncher.so, aapt2 turns the manifest into an
 # APK, the .so is zipped in under lib/, then zipalign and apksigner. The APK
 # has no dex (android:hasCode="false").
 set -euo pipefail
 
-ROOT=$(cd "$(dirname "$0")" && pwd)
-source "$ROOT/env.sh"
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+source "$ROOT/scripts/env.sh"
 
 API=28 # Android 9, what the TV runs
 TARGET=armv7-linux-androideabi
@@ -39,6 +39,5 @@ rm -rf "$OUT/apk" "$OUT/unaligned.apk" "$OUT/aligned.apk" "$OUT"/*.idsig
 ls -l "$OUT/dumbtv-launcher.apk"
 
 if [[ ${1:-} == install ]]; then
-    adb install -r "$OUT/dumbtv-launcher.apk"
-    adb shell cmd package set-home-activity dev.dumbtv.launcher/android.app.NativeActivity
+    python3 "$ROOT/scripts/install.py" "$OUT/dumbtv-launcher.apk"
 fi

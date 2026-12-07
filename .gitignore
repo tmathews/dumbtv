@@ -8,3 +8,6 @@
 # Signing key for the APK. Back it up: the TV only accepts updates signed
 # with the key that installed the app.
 /launcher.keystore
+
+# Python bytecode
+__pycache__/

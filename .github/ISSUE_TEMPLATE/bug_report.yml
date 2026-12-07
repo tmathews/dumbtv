@@ -8,15 +8,14 @@ body:
         Get your TV's details with:
 
         ```sh
-        source env.sh
-        adb shell getprop ro.product.model
-        adb shell getprop ro.build.fingerprint
+        python3 scripts/adb.py shell getprop ro.product.model
+        python3 scripts/adb.py shell getprop ro.build.fingerprint
         ```
   - type: input
     id: model
     attributes:
       label: TV model
-      description: The output of `adb shell getprop ro.product.model`.
+      description: The output of `python3 scripts/adb.py shell getprop ro.product.model`.
       placeholder: BRAVIA 4K GB
     validations:
       required: true
@@ -24,7 +23,7 @@ body:
     id: fingerprint
     attributes:
       label: Firmware build
-      description: The output of `adb shell getprop ro.build.fingerprint`.
+      description: The output of `python3 scripts/adb.py shell getprop ro.build.fingerprint`.
       placeholder: Sony/BRAVIA_ATV2_UC/BRAVIA_ATV2:9/PTT1.190515.001.S54/672201:user/release-keys
     validations:
       required: true
@@ -34,9 +33,9 @@ body:
       label: Which part broke?
       options:
         - Launcher (home screen)
-        - debloat.sh
-        - privacy-check.sh
-        - setup.sh or build.sh
+        - debloat.py
+        - privacy-check.py
+        - setup.sh, build.sh or install.py
         - Documentation
     validations:
       required: true
@@ -52,6 +51,6 @@ body:
     attributes:
       label: Logs
       description: |
-        For the launcher, run `adb logcat -s dumbtv` while it happens. For a
+        For the launcher, run `python3 scripts/adb.py logcat -s dumbtv` while it happens. For a
         script, paste its output.
       render: text
