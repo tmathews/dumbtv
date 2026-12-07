@@ -78,7 +78,7 @@ struct Launcher {
     queue: *mut ndk::AInputQueue,
     items: Vec<Item>,
     selected: usize,
-    moved: bool, // has the selection ever been moved by hand
+    moved: bool,            // has the selection ever been moved by hand
     submenu: Option<usize>, // the selected SUBMENU row, while it's open
     timer: c_int,
     panel: Option<(&'static CStr, c_int)>, // a panel to open, and its one-shot timer
@@ -171,29 +171,50 @@ unsafe extern "C" fn on_destroy(activity: *mut ndk::ANativeActivity) {
     }
 }
 
-unsafe extern "C" fn on_window_created(activity: *mut ndk::ANativeActivity, window: *mut ndk::ANativeWindow) {
+unsafe extern "C" fn on_window_created(
+    activity: *mut ndk::ANativeActivity,
+    window: *mut ndk::ANativeWindow,
+) {
     let l = unsafe { launcher(activity) };
     l.window = window;
     unsafe { ndk::ANativeWindow_setBuffersGeometry(window, 0, 0, WINDOW_FORMAT_RGBX_8888) };
     l.draw();
 }
 
-unsafe extern "C" fn on_window_changed(activity: *mut ndk::ANativeActivity, _window: *mut ndk::ANativeWindow) {
+unsafe extern "C" fn on_window_changed(
+    activity: *mut ndk::ANativeActivity,
+    _window: *mut ndk::ANativeWindow,
+) {
     unsafe { launcher(activity) }.draw();
 }
 
-unsafe extern "C" fn on_window_destroyed(activity: *mut ndk::ANativeActivity, _window: *mut ndk::ANativeWindow) {
+unsafe extern "C" fn on_window_destroyed(
+    activity: *mut ndk::ANativeActivity,
+    _window: *mut ndk::ANativeWindow,
+) {
     unsafe { launcher(activity) }.window = null_mut();
 }
 
-unsafe extern "C" fn on_queue_created(activity: *mut ndk::ANativeActivity, queue: *mut ndk::AInputQueue) {
+unsafe extern "C" fn on_queue_created(
+    activity: *mut ndk::ANativeActivity,
+    queue: *mut ndk::AInputQueue,
+) {
     unsafe {
         launcher(activity).queue = queue;
-        ndk::AInputQueue_attachLooper(queue, ndk::ALooper_forThread(), 1, Some(on_input), activity.cast());
+        ndk::AInputQueue_attachLooper(
+            queue,
+            ndk::ALooper_forThread(),
+            1,
+            Some(on_input),
+            activity.cast(),
+        );
     }
 }
 
-unsafe extern "C" fn on_queue_destroyed(activity: *mut ndk::ANativeActivity, queue: *mut ndk::AInputQueue) {
+unsafe extern "C" fn on_queue_destroyed(
+    activity: *mut ndk::ANativeActivity,
+    queue: *mut ndk::AInputQueue,
+) {
     unsafe {
         ndk::AInputQueue_detachLooper(queue);
         launcher(activity).queue = null_mut();
@@ -224,7 +245,12 @@ unsafe fn add_timer(
 ) -> c_int {
     unsafe extern "C" {
         fn timerfd_create(clock: c_int, flags: c_int) -> c_int;
-        fn timerfd_settime(fd: c_int, flags: c_int, new: *const [c_long; 4], old: *mut [c_long; 4]) -> c_int;
+        fn timerfd_settime(
+            fd: c_int,
+            flags: c_int,
+            new: *const [c_long; 4],
+            old: *mut [c_long; 4],
+        ) -> c_int;
     }
     const CLOCK_MONOTONIC: c_int = 1;
     const TFD_CLOEXEC: c_int = 0o2000000;
@@ -238,7 +264,14 @@ unsafe fn add_timer(
             remove_timer(&mut fd);
             return -1;
         }
-        ndk::ALooper_addFd(ndk::ALooper_forThread(), fd, 2, LOOPER_EVENT_INPUT, Some(callback), activity.cast());
+        ndk::ALooper_addFd(
+            ndk::ALooper_forThread(),
+            fd,
+            2,
+            LOOPER_EVENT_INPUT,
+            Some(callback),
+            activity.cast(),
+        );
         fd
     }
 }
@@ -288,7 +321,11 @@ impl Launcher {
         if items == self.items {
             return;
         }
-        let current = self.items.get(self.selected).filter(|_| self.moved).map(|item| &item.action);
+        let current = self
+            .items
+            .get(self.selected)
+            .filter(|_| self.moved)
+            .map(|item| &item.action);
         let selected = items.iter().position(|item| Some(&item.action) == current);
         if selected.is_none() {
             self.submenu = None;
@@ -319,10 +356,12 @@ impl Launcher {
                 self.submenu = None;
                 self.draw();
             }
-            KEY_DPAD_CENTER | KEY_ENTER | KEY_NUMPAD_ENTER if down && first => unsafe { self.open() },
+            KEY_DPAD_CENTER | KEY_ENTER | KEY_NUMPAD_ENTER if down && first => unsafe {
+                self.open()
+            },
             // Swallowed: a home screen has nowhere to go back to.
-            KEY_DPAD_UP | KEY_DPAD_DOWN | KEY_DPAD_CENTER | KEY_ENTER | KEY_NUMPAD_ENTER | KEY_DPAD_LEFT
-            | KEY_DPAD_RIGHT | KEY_BACK => {}
+            KEY_DPAD_UP | KEY_DPAD_DOWN | KEY_DPAD_CENTER | KEY_ENTER | KEY_NUMPAD_ENTER
+            | KEY_DPAD_LEFT | KEY_DPAD_RIGHT | KEY_BACK => {}
             _ => return false,
         }
         true
@@ -333,7 +372,10 @@ impl Launcher {
         match &mut self.submenu {
             Some(row) => *row = row.saturating_add_signed(by).min(SUBMENU.len() - 1),
             None => {
-                self.selected = self.selected.saturating_add_signed(by).min(self.items.len() - 1);
+                self.selected = self
+                    .selected
+                    .saturating_add_signed(by)
+                    .min(self.items.len() - 1);
                 self.moved = true;
             }
         }
@@ -345,14 +387,21 @@ impl Launcher {
             Action::Input { id, passthrough } => (id.clone(), *passthrough),
             Action::SleepTimer => return unsafe { self.sleep_key() },
             Action::Settings => {
-                return unsafe { self.start(|env| new_intent(env, c"android.settings.SETTINGS", null_mut())) };
+                return unsafe {
+                    self.start(|env| new_intent(env, c"android.settings.SETTINGS", null_mut()))
+                };
             }
         };
         unsafe {
             match self.submenu.map(|row| SUBMENU[row].1) {
                 Some(action) => {
                     self.start(|env| input_intent(env, &id, passthrough));
-                    let fd = add_timer(self.activity, [PANEL_DELAY_MS / 1000, PANEL_DELAY_MS % 1000 * 1_000_000], [0, 0], on_panel);
+                    let fd = add_timer(
+                        self.activity,
+                        [PANEL_DELAY_MS / 1000, PANEL_DELAY_MS % 1000 * 1_000_000],
+                        [0, 0],
+                        on_panel,
+                    );
                     if fd >= 0 {
                         self.panel = Some((action, fd));
                     }
@@ -375,9 +424,21 @@ impl Launcher {
             }
             // Explicit: manifest receivers don't get implicit broadcasts.
             let intent = new_intent(env, c"com.sony.dtv.action.timers.sleeptimer", null_mut());
-            let set_class = method(env, intent, c"setClassName", c"(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;");
+            let set_class = method(
+                env,
+                intent,
+                c"setClassName",
+                c"(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            );
             let receiver = "com.sony.dtv.preferences.sleeptimer.SleepKeyReceiver";
-            jni!(env, CallObjectMethod, intent, set_class, jstring(env, "com.sony.dtv.timers"), jstring(env, receiver));
+            jni!(
+                env,
+                CallObjectMethod,
+                intent,
+                set_class,
+                jstring(env, "com.sony.dtv.timers"),
+                jstring(env, receiver)
+            );
             let send = method(env, ctx, c"sendBroadcast", c"(Landroid/content/Intent;)V");
             jni!(env, CallVoidMethod, ctx, send, intent);
             if jni!(env, ExceptionCheck) != 0 {
@@ -407,10 +468,21 @@ impl Launcher {
             }
             let intent = intent(env);
             if app {
-                let get_app = method(env, ctx, c"getApplicationContext", c"()Landroid/content/Context;");
+                let get_app = method(
+                    env,
+                    ctx,
+                    c"getApplicationContext",
+                    c"()Landroid/content/Context;",
+                );
                 ctx = jni!(env, CallObjectMethod, ctx, get_app);
                 let add_flags = method(env, intent, c"addFlags", c"(I)Landroid/content/Intent;");
-                jni!(env, CallObjectMethod, intent, add_flags, FLAG_ACTIVITY_NEW_TASK);
+                jni!(
+                    env,
+                    CallObjectMethod,
+                    intent,
+                    add_flags,
+                    FLAG_ACTIVITY_NEW_TASK
+                );
             }
             let start = method(env, ctx, c"startActivity", c"(Landroid/content/Intent;)V");
             jni!(env, CallVoidMethod, ctx, start, intent);
@@ -430,8 +502,13 @@ impl Launcher {
         if unsafe { ndk::ANativeWindow_lock(self.window, &mut buffer, null_mut()) } != 0 {
             return;
         }
-        let (width, height, stride) = (buffer.width as usize, buffer.height as usize, buffer.stride as usize);
-        let pixels = unsafe { std::slice::from_raw_parts_mut(buffer.bits.cast::<u32>(), stride * height) };
+        let (width, height, stride) = (
+            buffer.width as usize,
+            buffer.height as usize,
+            buffer.stride as usize,
+        );
+        let pixels =
+            unsafe { std::slice::from_raw_parts_mut(buffer.bits.cast::<u32>(), stride * height) };
         pixels.fill(0xff00_0000);
 
         let size = TEXT_PX * height as f32 / 1080.0;
@@ -460,16 +537,50 @@ impl Launcher {
             if let Some(connected) = item.connected {
                 let (r, stroke) = (size * 0.15, size * 0.035);
                 let hole = if connected { 0.0 } else { r - stroke };
-                circle(pixels, width, height, stride, left - size * 0.55, middle, r, hole, level);
+                circle(
+                    pixels,
+                    width,
+                    height,
+                    stride,
+                    left - size * 0.55,
+                    middle,
+                    r,
+                    hole,
+                    level,
+                );
             }
-            let end = self.text(pixels, width, height, stride, left, baseline, &item.name, size, level);
+            let end = self.text(
+                pixels, width, height, stride, left, baseline, &item.name, size, level,
+            );
             // An arrow after the selected input: Right opens its submenu.
-            if i == self.selected && self.submenu.is_none() && matches!(item.action, Action::Input { .. }) {
-                arrow(pixels, width, height, stride, end + size * 0.4, middle, size * 0.32, level);
+            if i == self.selected
+                && self.submenu.is_none()
+                && matches!(item.action, Action::Input { .. })
+            {
+                arrow(
+                    pixels,
+                    width,
+                    height,
+                    stride,
+                    end + size * 0.4,
+                    middle,
+                    size * 0.32,
+                    level,
+                );
             }
             if let Some(label) = &item.label {
                 let dim = (level as f32 * LABEL_LEVEL) as u32;
-                self.text(pixels, width, height, stride, left, baseline + below, label, small, dim);
+                self.text(
+                    pixels,
+                    width,
+                    height,
+                    stride,
+                    left,
+                    baseline + below,
+                    label,
+                    small,
+                    dim,
+                );
             }
         }
         self.items = items;
@@ -478,9 +589,12 @@ impl Launcher {
         if let Some(selected) = self.submenu {
             let x = width as f32 * SUBMENU_LEFT;
             for (i, (name, ..)) in SUBMENU.iter().enumerate() {
-                let baseline = height as f32 / 2.0 + line * (i as f32 - selected as f32) + size * 0.35;
+                let baseline =
+                    height as f32 / 2.0 + line * (i as f32 - selected as f32) + size * 0.35;
                 let level = if i == selected { 255 } else { DIM };
-                self.text(pixels, width, height, stride, x, baseline, name, size, level);
+                self.text(
+                    pixels, width, height, stride, x, baseline, name, size, level,
+                );
             }
         }
         unsafe { ndk::ANativeWindow_unlockAndPost(self.window) };
@@ -537,7 +651,17 @@ impl Launcher {
 /// An antialiased circle, gray on black like the text: a ring if `hole` (the
 /// inner radius) is above zero, else a disc.
 #[allow(clippy::too_many_arguments)]
-fn circle(pixels: &mut [u32], width: usize, height: usize, stride: usize, cx: f32, cy: f32, r: f32, hole: f32, level: u32) {
+fn circle(
+    pixels: &mut [u32],
+    width: usize,
+    height: usize,
+    stride: usize,
+    cx: f32,
+    cy: f32,
+    r: f32,
+    hole: f32,
+    level: u32,
+) {
     let y0 = (cy - r - 1.0).max(0.0) as usize;
     let y1 = ((cy + r + 1.0) as usize).min(height);
     let x0 = (cx - r - 1.0).max(0.0) as usize;
@@ -555,7 +679,16 @@ fn circle(pixels: &mut [u32], width: usize, height: usize, stride: usize, cx: f3
 /// An antialiased solid triangle pointing right, equilateral, `side` tall,
 /// its left edge at `x` and centered on `cy`.
 #[allow(clippy::too_many_arguments)]
-fn arrow(pixels: &mut [u32], width: usize, height: usize, stride: usize, x: f32, cy: f32, side: f32, level: u32) {
+fn arrow(
+    pixels: &mut [u32],
+    width: usize,
+    height: usize,
+    stride: usize,
+    x: f32,
+    cy: f32,
+    side: f32,
+    level: u32,
+) {
     let depth = side * 3f32.sqrt() / 2.0;
     let (top, bottom, tip) = ((x, cy - side / 2.0), (x, cy + side / 2.0), (x + depth, cy));
     // Distance from (px, py) to the line through a and b, positive on the
@@ -563,10 +696,18 @@ fn arrow(pixels: &mut [u32], width: usize, height: usize, stride: usize, x: f32,
     let edge = |a: (f32, f32), b: (f32, f32), inside: (f32, f32)| {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let len = (dx * dx + dy * dy).sqrt();
-        let sign = if dx * (inside.1 - a.1) - dy * (inside.0 - a.0) > 0.0 { 1.0 } else { -1.0 };
+        let sign = if dx * (inside.1 - a.1) - dy * (inside.0 - a.0) > 0.0 {
+            1.0
+        } else {
+            -1.0
+        };
         move |px: f32, py: f32| sign * (dx * (py - a.1) - dy * (px - a.0)) / len
     };
-    let edges = [edge(top, bottom, tip), edge(bottom, tip, top), edge(tip, top, bottom)];
+    let edges = [
+        edge(top, bottom, tip),
+        edge(bottom, tip, top),
+        edge(tip, top, bottom),
+    ];
     let y0 = (cy - side / 2.0 - 1.0).max(0.0) as usize;
     let y1 = ((cy + side / 2.0 + 1.0) as usize).min(height);
     let x0 = (x - 1.0).max(0.0) as usize;
@@ -574,7 +715,10 @@ fn arrow(pixels: &mut [u32], width: usize, height: usize, stride: usize, x: f32,
     for py in y0..y1 {
         for px in x0..x1 {
             let (fx, fy) = (px as f32 + 0.5, py as f32 + 0.5);
-            let d = edges.iter().map(|e| e(fx, fy)).fold(f32::INFINITY, f32::min);
+            let d = edges
+                .iter()
+                .map(|e| e(fx, fy))
+                .fold(f32::INFINITY, f32::min);
             let v = ((d + 0.5).clamp(0.0, 1.0) * level as f32) as u32;
             if v > 0 {
                 pixels[py * stride + px] = 0xff00_0000 | v << 16 | v << 8 | v;
@@ -598,8 +742,18 @@ unsafe fn load_items(activity: *mut ndk::ANativeActivity) -> Vec<Item> {
             jni!(env, PopLocalFrame, null_mut());
         }
     }
-    items.push(Item { name: "Sleep Timer".into(), label: None, action: Action::SleepTimer, connected: None });
-    items.push(Item { name: "Settings".into(), label: None, action: Action::Settings, connected: None });
+    items.push(Item {
+        name: "Sleep Timer".into(),
+        label: None,
+        action: Action::SleepTimer,
+        connected: None,
+    });
+    items.push(Item {
+        name: "Settings".into(),
+        label: None,
+        action: Action::Settings,
+        connected: None,
+    });
     items
 }
 
@@ -610,8 +764,19 @@ unsafe fn load_items(activity: *mut ndk::ANativeActivity) -> Vec<Item> {
 /// ending in /HW<n>, which is also the order of the ports.
 unsafe fn read_inputs(env: *mut JNIEnv, ctx: jobject) -> Option<Vec<Item>> {
     unsafe {
-        let get_service = method(env, ctx, c"getSystemService", c"(Ljava/lang/String;)Ljava/lang/Object;");
-        let manager = jni!(env, CallObjectMethod, ctx, get_service, jstring(env, "tv_input"));
+        let get_service = method(
+            env,
+            ctx,
+            c"getSystemService",
+            c"(Ljava/lang/String;)Ljava/lang/Object;",
+        );
+        let manager = jni!(
+            env,
+            CallObjectMethod,
+            ctx,
+            get_service,
+            jstring(env, "tv_input")
+        );
         let manager = checked(env, manager)?;
         let get_list = method(env, manager, c"getTvInputList", c"()Ljava/util/List;");
         let get_state = method(env, manager, c"getInputState", c"(Ljava/lang/String;)I");
@@ -621,19 +786,30 @@ unsafe fn read_inputs(env: *mut JNIEnv, ctx: jobject) -> Option<Vec<Item>> {
         let get = method(env, list, c"get", c"(I)Ljava/lang/Object;");
 
         let info_class = jni!(env, FindClass, c"android/media/tv/TvInputInfo".as_ptr());
-        let mid = |name: &CStr, sig: &CStr| jni!(env, GetMethodID, info_class, name.as_ptr(), sig.as_ptr());
+        let mid = |name: &CStr, sig: &CStr| {
+            jni!(env, GetMethodID, info_class, name.as_ptr(), sig.as_ptr())
+        };
         let get_id = mid(c"getId", c"()Ljava/lang/String;");
         let is_hidden = mid(c"isHidden", c"(Landroid/content/Context;)Z");
         let is_passthrough = mid(c"isPassthroughInput", c"()Z");
-        let custom_label = mid(c"loadCustomLabel", c"(Landroid/content/Context;)Ljava/lang/CharSequence;");
-        let label = mid(c"loadLabel", c"(Landroid/content/Context;)Ljava/lang/CharSequence;");
+        let custom_label = mid(
+            c"loadCustomLabel",
+            c"(Landroid/content/Context;)Ljava/lang/CharSequence;",
+        );
+        let label = mid(
+            c"loadLabel",
+            c"(Landroid/content/Context;)Ljava/lang/CharSequence;",
+        );
         checked(env, info_class)?;
 
         let mut inputs = Vec::new();
         for i in 0..jni!(env, CallIntMethod, list, size) {
             let info = jni!(env, CallObjectMethod, list, get, i);
             let id = string(env, jni!(env, CallObjectMethod, info, get_id));
-            let Some(port) = id.rsplit_once("/HW").and_then(|(_, n)| n.parse::<u32>().ok()) else {
+            let Some(port) = id
+                .rsplit_once("/HW")
+                .and_then(|(_, n)| n.parse::<u32>().ok())
+            else {
                 continue;
             };
             if jni!(env, CallBooleanMethod, info, is_hidden, ctx) != 0 {
@@ -647,12 +823,21 @@ unsafe fn read_inputs(env: *mut JNIEnv, ctx: jobject) -> Option<Vec<Item>> {
             });
             // loadLabel is the port's own name; the custom label (null if
             // none is set) is the one the user gave it in Settings.
-            let name = char_sequence(env, jni!(env, CallObjectMethod, info, label, ctx)).unwrap_or_default();
+            let name = char_sequence(env, jni!(env, CallObjectMethod, info, label, ctx))
+                .unwrap_or_default();
             let label = char_sequence(env, jni!(env, CallObjectMethod, info, custom_label, ctx))
                 .filter(|label| !label.is_empty() && *label != name);
             jni!(env, DeleteLocalRef, info);
             checked(env, ctx)?;
-            inputs.push((port, Item { name, label, action: Action::Input { id, passthrough }, connected }));
+            inputs.push((
+                port,
+                Item {
+                    name,
+                    label,
+                    action: Action::Input { id, passthrough },
+                    connected,
+                },
+            ));
         }
         inputs.sort_by_key(|(port, _)| *port);
         Some(inputs.into_iter().map(|(_, item)| item).collect())
@@ -666,21 +851,47 @@ unsafe fn read_inputs(env: *mut JNIEnv, ctx: jobject) -> Option<Vec<Item>> {
 unsafe fn sony_connected(env: *mut JNIEnv, ctx: jobject) -> HashMap<String, bool> {
     let mut states = HashMap::new();
     unsafe {
-        let get_resolver = method(env, ctx, c"getContentResolver", c"()Landroid/content/ContentResolver;");
+        let get_resolver = method(
+            env,
+            ctx,
+            c"getContentResolver",
+            c"()Landroid/content/ContentResolver;",
+        );
         let resolver = jni!(env, CallObjectMethod, ctx, get_resolver);
         let uri_class = jni!(env, FindClass, c"android/net/Uri".as_ptr());
-        let parse = jni!(env, GetStaticMethodID, uri_class, c"parse".as_ptr(), c"(Ljava/lang/String;)Landroid/net/Uri;".as_ptr());
+        let parse = jni!(
+            env,
+            GetStaticMethodID,
+            uri_class,
+            c"parse".as_ptr(),
+            c"(Ljava/lang/String;)Landroid/net/Uri;".as_ptr()
+        );
         let uri = jni!(
             env,
             CallStaticObjectMethod,
             uri_class,
             parse,
-            jstring(env, "content://com.sony.dtv.tvinput.external.provider/sony_external_input")
+            jstring(
+                env,
+                "content://com.sony.dtv.tvinput.external.provider/sony_external_input"
+            )
         );
         let string_class = jni!(env, FindClass, c"java/lang/String".as_ptr());
         let projection = jni!(env, NewObjectArray, 2, string_class, null_mut());
-        jni!(env, SetObjectArrayElement, projection, 0, jstring(env, "input_id"));
-        jni!(env, SetObjectArrayElement, projection, 1, jstring(env, "connect_state"));
+        jni!(
+            env,
+            SetObjectArrayElement,
+            projection,
+            0,
+            jstring(env, "input_id")
+        );
+        jni!(
+            env,
+            SetObjectArrayElement,
+            projection,
+            1,
+            jstring(env, "connect_state")
+        );
         let query = method(
             env,
             resolver,
@@ -688,8 +899,20 @@ unsafe fn sony_connected(env: *mut JNIEnv, ctx: jobject) -> HashMap<String, bool
             c"(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
         );
         let null = null_mut::<c_void>();
-        let cursor = jni!(env, CallObjectMethod, resolver, query, uri, projection, null, null, null);
-        let Some(cursor) = checked(env, cursor) else { return states };
+        let cursor = jni!(
+            env,
+            CallObjectMethod,
+            resolver,
+            query,
+            uri,
+            projection,
+            null,
+            null,
+            null
+        );
+        let Some(cursor) = checked(env, cursor) else {
+            return states;
+        };
         let next = method(env, cursor, c"moveToNext", c"()Z");
         let get_string = method(env, cursor, c"getString", c"(I)Ljava/lang/String;");
         let get_int = method(env, cursor, c"getInt", c"(I)I");
@@ -712,9 +935,19 @@ unsafe fn sony_connected(env: *mut JNIEnv, ctx: jobject) -> HashMap<String, bool
 unsafe fn input_intent(env: *mut JNIEnv, id: &str, passthrough: bool) -> jobject {
     unsafe {
         let contract = jni!(env, FindClass, c"android/media/tv/TvContract".as_ptr());
-        let build = if passthrough { c"buildChannelUriForPassthroughInput" } else { c"buildChannelsUriForInput" };
+        let build = if passthrough {
+            c"buildChannelUriForPassthroughInput"
+        } else {
+            c"buildChannelsUriForInput"
+        };
         let sig = c"(Ljava/lang/String;)Landroid/net/Uri;";
-        let mid = jni!(env, GetStaticMethodID, contract, build.as_ptr(), sig.as_ptr());
+        let mid = jni!(
+            env,
+            GetStaticMethodID,
+            contract,
+            build.as_ptr(),
+            sig.as_ptr()
+        );
         let uri = jni!(env, CallStaticObjectMethod, contract, mid, jstring(env, id));
         new_intent(env, c"android.intent.action.VIEW", uri)
     }
@@ -723,7 +956,13 @@ unsafe fn input_intent(env: *mut JNIEnv, id: &str, passthrough: bool) -> jobject
 unsafe fn new_intent(env: *mut JNIEnv, action: &CStr, uri: jobject) -> jobject {
     unsafe {
         let class = jni!(env, FindClass, c"android/content/Intent".as_ptr());
-        let init = jni!(env, GetMethodID, class, c"<init>".as_ptr(), c"(Ljava/lang/String;Landroid/net/Uri;)V".as_ptr());
+        let init = jni!(
+            env,
+            GetMethodID,
+            class,
+            c"<init>".as_ptr(),
+            c"(Ljava/lang/String;Landroid/net/Uri;)V".as_ptr()
+        );
         let action = jni!(env, NewStringUTF, action.as_ptr());
         jni!(env, NewObject, class, init, action, uri)
     }
@@ -779,7 +1018,11 @@ unsafe fn string(env: *mut JNIEnv, s: jobject) -> String {
 fn log(message: &str) {
     #[link(name = "log")]
     unsafe extern "C" {
-        fn __android_log_write(prio: c_int, tag: *const std::ffi::c_char, text: *const std::ffi::c_char) -> c_int;
+        fn __android_log_write(
+            prio: c_int,
+            tag: *const std::ffi::c_char,
+            text: *const std::ffi::c_char,
+        ) -> c_int;
     }
     let text = std::ffi::CString::new(message).unwrap_or_default();
     unsafe { __android_log_write(6, c"dumbtv".as_ptr(), text.as_ptr()) };
