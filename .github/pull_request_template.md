@@ -14,7 +14,7 @@
 - [ ] When `debloat.sh` changed: `./debloat.sh restore` works, and the TV still boots and switches inputs.
 - [ ] `./privacy-check.sh` shows no new warnings, or they're explained below.
 - [ ] Nothing here sends data off the TV or needs the internet.
-- [ ] The README is updated when behaviour or setup changed.
+- [ ] README and `docs/tvs` updated when behaviour or setup changed.
 
 ## Notes
 

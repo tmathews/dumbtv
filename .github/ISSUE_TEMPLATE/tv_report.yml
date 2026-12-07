@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying dumbtv on another TV. This report decides what goes in
-        the README's tested list. Get your TV's details with:
+        Results from this report go into the TV's page in docs/tvs. Get the
+        TV's details with:
 
         ```sh
         source env.sh
