@@ -1,0 +1,22 @@
+name: Idea
+description: A change you'd like to see.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        dumbtv is a home screen with nothing in it. Before you write this up,
+        read [What fits](https://github.com/tmathews/dumbtv/blob/main/CONTRIBUTING.md#what-fits). Ideas that
+        need the internet or add apps to the home screen aren't accepted.
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you'd like changed, and the problem it solves for you.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Your TV
+      description: When the idea is about a specific TV, its model.

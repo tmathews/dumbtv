@@ -1,0 +1,57 @@
+name: Bug report
+description: Something broke on a TV, or a script failed.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Get your TV's details with:
+
+        ```sh
+        source env.sh
+        adb shell getprop ro.product.model
+        adb shell getprop ro.build.fingerprint
+        ```
+  - type: input
+    id: model
+    attributes:
+      label: TV model
+      description: The output of `adb shell getprop ro.product.model`.
+      placeholder: BRAVIA 4K GB
+    validations:
+      required: true
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Firmware build
+      description: The output of `adb shell getprop ro.build.fingerprint`.
+      placeholder: Sony/BRAVIA_ATV2_UC/BRAVIA_ATV2:9/PTT1.190515.001.S54/672201:user/release-keys
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part broke?
+      options:
+        - Launcher (home screen)
+        - debloat.sh
+        - privacy-check.sh
+        - setup.sh or build.sh
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        For the launcher, run `adb logcat -s dumbtv` while it happens. For a
+        script, paste its output.
+      render: text
